@@ -23,7 +23,6 @@ export default function Page() {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
-    const supabase = createClient()
     setIsLoading(true)
     setError(null)
 
@@ -34,6 +33,10 @@ export default function Page() {
     }
 
     try {
+      console.log("[v0] Starting sign up process")
+      const supabase = createClient()
+      console.log("[v0] Supabase client created")
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -45,10 +48,18 @@ export default function Page() {
           },
         },
       })
+
+      console.log("[v0] Sign up response received", { error: error?.message })
+
       if (error) throw error
       router.push("/auth/sign-up-success")
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred")
+      console.error("[v0] Sign up error:", error)
+      if (error instanceof TypeError && error.message === "Failed to fetch") {
+        setError("Tidak dapat terhubung ke server. Periksa koneksi internet Anda atau coba lagi nanti.")
+      } else {
+        setError(error instanceof Error ? error.message : "Terjadi kesalahan. Silakan coba lagi.")
+      }
     } finally {
       setIsLoading(false)
     }

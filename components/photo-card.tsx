@@ -33,6 +33,7 @@ export function PhotoCard({ photo }: PhotoCardProps) {
             src={photo.thumbnail_url || "/placeholder.svg"}
             alt={photo.title}
             fill
+            unoptimized
             className="object-cover group-hover:scale-105 transition-transform duration-300"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           />
@@ -46,7 +47,7 @@ export function PhotoCard({ photo }: PhotoCardProps) {
       <CardFooter className="p-4 flex flex-col gap-3">
         <div className="w-full flex items-start justify-between">
           <div className="flex-1 min-w-0">
-            <h3 className="font-medium truncate">{photo.title}</h3>
+            {/* <h3 className="font-medium truncate">{photo.title}</h3> */}
             <p className="text-sm text-muted-foreground">
               {photo.price === 0 ? "Gratis" : `Rp ${photo.price.toLocaleString("id-ID")}`}
             </p>

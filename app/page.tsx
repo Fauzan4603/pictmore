@@ -1,15 +1,22 @@
 import { createClient } from "@/lib/supabase/server"
 import { PhotoCard } from "@/components/photo-card"
 import { Navbar } from "@/components/navbar"
+import { ManualSyncButton } from "@/components/manual-sync-button"
 import type { Photo } from "@/lib/types"
+
+export const revalidate = 300 // Revalidate every 5 minutes
 
 export default async function HomePage() {
   const supabase = await createClient()
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
   const { data: photos, error } = await supabase.from("photos").select("*").order("created_at", { ascending: false })
 
   if (error) {
-    console.error("Error fetching photos:", error)
+    console.error("[v0] Error fetching photos:", error)
   }
 
   return (
@@ -17,7 +24,10 @@ export default async function HomePage() {
       <Navbar />
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Galeri Foto</h1>
+          <div className="flex items-center justify-between mb-2">
+            <h1 className="text-3xl font-bold">Galeri Foto</h1>
+            {user && <ManualSyncButton />}
+          </div>
           <p className="text-muted-foreground">
             Jelajahi koleksi foto berkualitas. Tambahkan ke keranjang dan dapatkan versi HD tanpa watermark.
           </p>

@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
@@ -6,12 +6,7 @@ export async function POST(request: Request) {
     const body = await request.json()
     const { items, customerInfo } = body
 
-    const supabase = await createClient()
-
-    // Get current user if logged in
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const supabase = createAdminClient()
 
     // Generate order number
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`
@@ -19,12 +14,19 @@ export async function POST(request: Request) {
     // Calculate total
     const totalAmount = items.reduce((sum: number, item: { price: number }) => sum + item.price, 0)
 
+    console.log("[v0] Creating order with data:", {
+      orderNumber,
+      customerInfo,
+      totalAmount,
+      itemCount: items.length,
+    })
+
     // Create order
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
         order_number: orderNumber,
-        user_id: user?.id || null,
+        user_id: customerInfo.userId || null,
         guest_name: customerInfo.name,
         guest_email: customerInfo.email || null,
         guest_phone: customerInfo.phone,
@@ -34,7 +36,12 @@ export async function POST(request: Request) {
       .select()
       .single()
 
-    if (orderError) throw orderError
+    if (orderError) {
+      console.error("[v0] Order creation error:", orderError)
+      throw orderError
+    }
+
+    console.log("[v0] Order created successfully:", order.id)
 
     // Create order items
     const orderItems = items.map((item: { id: string; title: string; price: number }) => ({
@@ -46,7 +53,12 @@ export async function POST(request: Request) {
 
     const { error: itemsError } = await supabase.from("order_items").insert(orderItems)
 
-    if (itemsError) throw itemsError
+    if (itemsError) {
+      console.error("[v0] Order items creation error:", itemsError)
+      throw itemsError
+    }
+
+    console.log("[v0] Order items created successfully")
 
     return NextResponse.json({
       success: true,
@@ -57,7 +69,7 @@ export async function POST(request: Request) {
       },
     })
   } catch (error) {
-    console.error("Error creating order:", error)
+    console.error("[v0] Error creating order:", error)
     return NextResponse.json({ success: false, error: "Failed to create order" }, { status: 500 })
   }
 }
